@@ -1,79 +1,111 @@
-# DNF Guide
+# ⚔️ DNF Guide
+나만의 던전앤파이터 캐릭터 검색 도우미
 
-나만의 던전앤파이터 정보·캐릭터 관리 사이트입니다. Neople Open API를 사용합니다.
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=gunwoong1996/DNF-Guide)
 
-## 현재 버전
-**v.1** — 2026-12-27
+> 서버를 고르고 캐릭터명을 입력하면 네오플 공식 API에서 검색 결과를 보여주는 웹 앱입니다.
 
-## 주요 기능
-- 던파 서버 목록 조회
-- 서버별 캐릭터 검색
-- 캐릭터 기본 정보, 타임라인, 능력치 조회
-- 장착 장비·아바타·크리쳐·서약·안개 융화 조회
-- 스킬 스타일 및 버프 강화 장비·아바타·크리쳐 조회
-- 캐릭터 명성 검색
+---
 
-## 기술 스택
+## 🚀 바로 실행하기
+
+### 웹으로 실행
+위 **Open in Streamlit** 버튼을 누르고 GitHub 저장소를 선택해 배포하세요.
+
+배포 설정에서 **Advanced settings → Secrets**에 아래 내용을 입력해야 합니다.
+
+```toml
+NEOPLE_API_KEY = "발급받은_네오플_API_KEY"
+```
+
+저장하면 웹 앱이 실행됩니다. API Key는 README나 코드에 입력하지 마세요.
+
+### 내 PC에서 실행
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+API Key는 환경변수 `NEOPLE_API_KEY` 또는 `.streamlit/secrets.toml`에 등록합니다.
+
+---
+
+## 🧭 현재 구현 기능
+
+<details open>
+<summary><b>🔎 v.2 — 서버 목록 및 캐릭터 검색</b></summary>
+
+- 네오플 API에서 서버 목록 불러오기
+- 서버 선택
+- 캐릭터명 검색
+- 검색 방식 선택: 이름 포함 / 완전 일치 / 앞부분 일치 / 뒷부분 일치
+- 검색 결과에서 캐릭터명, 직업, 전직, 레벨, 명성, 길드 표시
+- 검색 결과가 없거나 API 오류가 발생하면 화면에 안내
+
+</details>
+
+<details>
+<summary><b>⏳ 다음 업데이트 예정</b></summary>
+
+- 캐릭터 상세 정보
+- 능력치 및 장착 장비
+- 아바타·크리쳐·스킬 스타일
+- 버프 강화 정보
+- 타임라인 및 명성 검색
+
+</details>
+
+---
+
+## 🧩 사용 기술
 - Python
 - Streamlit
 - Requests
 - Neople Dungeon & Fighter Open API
 
-## 실행 방법
-1. Python 3.10 이상을 설치합니다.
-2. 의존성을 설치합니다.
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Neople API Key를 환경변수 `NEOPLE_API_KEY`로 등록합니다.
+## 🔐 API Key 발급 및 보안
+1. [네오플 개발자센터](https://developers.neople.co.kr/contents/apiDocs/df)에서 API Key를 발급합니다.
+2. Streamlit Secrets 또는 환경변수에 등록합니다.
+3. API Key가 포함된 `.streamlit/secrets.toml`, `.env` 파일은 GitHub에 올리지 않습니다.
 
-   Windows PowerShell:
-   ```powershell
-   $env:NEOPLE_API_KEY="발급받은_API_KEY"
-   ```
+## 📚 공식 API 문서
+[던전앤파이터 API Docs](https://developers.neople.co.kr/contents/apiDocs/df)
 
-   또는 프로젝트 루트에 `.streamlit/secrets.toml` 파일을 만들고 다음을 입력합니다.
-   ```toml
-   NEOPLE_API_KEY = "발급받은_API_KEY"
-   ```
+---
 
-4. 실행합니다.
-   ```bash
-   streamlit run app.py
-   ```
+## 📅 날짜별 업데이트 기록
 
-## 구현 API (공식 문서 01~15)
-| 번호 | API | 경로 |
-|---:|---|---|
-| 01 | 서버 정보 | `/df/servers` |
-| 02 | 캐릭터 검색 | `/df/servers/{serverId}/characters` |
-| 03 | 캐릭터 기본 정보 | `/df/servers/{serverId}/characters/{characterId}` |
-| 04 | 캐릭터 타임라인 | `/df/servers/{serverId}/characters/{characterId}/timeline` |
-| 05 | 캐릭터 능력치 | `/df/servers/{serverId}/characters/{characterId}/status` |
-| 06 | 장착 장비 | `/df/servers/{serverId}/characters/{characterId}/equip/equipment` |
-| 07 | 장착 아바타 | `/df/servers/{serverId}/characters/{characterId}/equip/avatar` |
-| 08 | 장착 크리쳐 | `/df/servers/{serverId}/characters/{characterId}/equip/creature` |
-| 09 | 장착 서약 | `/df/servers/{serverId}/characters/{characterId}/equip/oath` |
-| 10 | 안개 융화 | `/df/servers/{serverId}/characters/{characterId}/equip/mist-assimilation` |
-| 11 | 스킬 스타일 | `/df/servers/{serverId}/characters/{characterId}/skill/style` |
-| 12 | 버프 강화 장착 장비 | `/df/servers/{serverId}/characters/{characterId}/skill/buff/equip/equipment` |
-| 13 | 버프 강화 장착 아바타 | `/df/servers/{serverId}/characters/{characterId}/skill/buff/equip/avatar` |
-| 14 | 버프 강화 장착 크리쳐 | `/df/servers/{serverId}/characters/{characterId}/skill/buff/equip/creature` |
-| 15 | 캐릭터 명성 검색 | `/df/servers/{serverId}/characters-fame` |
+<details open>
+<summary><b>📅 2026.12.27</b> — v.1 → v.2</summary>
 
-## 버전 및 업데이트 기록
+<details>
+<summary><b>✨ v.2 — 서버 목록 · 캐릭터 검색 웹 화면</b></summary>
 
-### v.1 — 2026-12-27
-- 프로젝트 최초 생성
-- README 및 실행 방법 작성
-- 공식 API 문서 01~15번 호출 모듈 구현
-- Streamlit 기반 캐릭터 검색·상세 조회 화면 추가
-- API Key를 코드에 직접 저장하지 않고 환경변수/Streamlit Secrets로 관리
+#### ✨ 신규
+- **🌐 웹 앱 화면 구성**: Streamlit으로 브라우저에서 사용하는 단일 화면을 구성했습니다.
+- **🗺️ 서버 목록**: 공식 API 01번으로 서버 목록을 불러옵니다.
+- **🔍 캐릭터 검색**: 공식 API 02번으로 선택한 서버의 캐릭터를 검색합니다.
+- **🎛️ 검색 방식 선택**: 포함·완전 일치·앞부분·뒷부분 검색을 지원합니다.
+- **📋 결과 표시**: 캐릭터명, 직업, 전직, 레벨, 명성, 길드 정보를 표시합니다.
+- **🚀 배포 안내**: Streamlit 배포 버튼과 Secrets 설정 방법을 추가했습니다.
 
-## 참고 링크
-- [Neople Dungeon & Fighter API Docs](https://developers.neople.co.kr/contents/apiDocs/df)
-- [DNF Guide GitHub](https://github.com/gunwoong1996/DNF-Guide)
+#### 🔧 개선
+- API Key를 코드에서 분리해 Streamlit Secrets 또는 환경변수로 관리합니다.
+- 서버 목록은 1시간 캐시해 불필요한 반복 호출을 줄입니다.
+- 검색 버튼을 눌렀을 때만 캐릭터 검색 API를 호출합니다.
 
-## 보안
-- API Key를 소스 코드, README, GitHub 커밋에 올리지 마세요.
-- `.streamlit/secrets.toml`은 Git에서 제외됩니다.
+</details>
+
+<details>
+<summary><b>📦 v.1 — 프로젝트 기본 구성</b></summary>
+
+- GitHub 저장소 및 기본 프로젝트 파일 생성
+- Python·Streamlit 실행 환경 구성
+- Neople API 요청 공통 모듈 작성
+
+</details>
+</details>
+
+---
+
+<p align="center">DNF Guide · 개인용 던전앤파이터 도우미</p>
