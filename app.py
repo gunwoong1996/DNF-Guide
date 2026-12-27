@@ -2,128 +2,133 @@ from __future__ import annotations
 
 import streamlit as st
 
-from api import (
-    NeopleAPIError,
-    get_all_character_details,
-    get_servers,
-    search_characters,
-    search_characters_by_fame,
+from api import NeopleAPIError, get_servers, search_characters
+
+st.set_page_config(
+    page_title="DNF Guide",
+    page_icon="⚔️",
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-st.set_page_config(page_title="DNF Guide", page_icon="⚔️", layout="wide")
-st.title("⚔️ DNF Guide")
-st.caption("Neople Open API 기반 던전앤파이터 개인 가이드")
+st.markdown(
+    """
+    <style>
+      .block-container {max-width: 1050px; padding-top: 2.2rem; padding-bottom: 3rem;}
+      .main-title {font-size: 2.15rem; font-weight: 800; letter-spacing: -1px;}
+      .sub-title {color: #8b929e; margin-top: -8px; margin-bottom: 1.8rem;}
+      div[data-testid="stMetric"] {background: rgba(128,128,128,.08); padding: 14px; border-radius: 12px;}
+      div.stButton > button {border-radius: 10px; min-height: 44px; font-weight: 700;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown('<div class="main-title">⚔️ DNF Guide</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-title">던전앤파이터 캐릭터 검색 도우미</div>', unsafe_allow_html=True)
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def cached_servers():
+def load_servers():
     return get_servers()
 
 try:
-    server_payload = cached_servers()
-    servers = server_payload.get("rows", [])
+    with st.spinner("서버 목록을 불러오는 중..."):
+        server_data = load_servers()
+    server_rows = server_data.get("rows", [])
 except NeopleAPIError as exc:
     st.error(str(exc))
-    st.info("Neople API Key를 먼저 등록해 주세요. 설정 방법은 README.md를 참고하세요.")
+    st.info("네오플 API Key를 등록한 뒤 새로고침해 주세요.")
     st.stop()
 
-server_options = {s.get("serverName", s.get("serverId", "")): s.get("serverId") for s in servers}
-if not server_options:
-    st.warning("서버 목록을 불러오지 못했습니다.")
+if not server_rows:
+    st.warning("서버 목록이 비어 있습니다. 잠시 후 다시 시도해 주세요.")
     st.stop()
 
-tab_character, tab_fame = st.tabs(["캐릭터 검색", "명성 검색"])
+server_names = {
+    row.get("serverName", row.get("serverId", "알 수 없는 서버")): row.get("serverId")
+    for row in server_rows
+}
+st.success(f"서버 목록 연결 완료 · {len(server_names)}개 서버")
 
-with tab_character:
-    left, right = st.columns([3, 1])
-    with left:
+st.subheader("🔍 캐릭터 검색")
+with st.form("character_search_form"):
+    col_server, col_name = st.columns([1, 2.3])
+    with col_server:
+        selected_server_name = st.selectbox("서버", list(server_names.keys()))
+    with col_name:
         character_name = st.text_input("캐릭터명", placeholder="검색할 캐릭터명을 입력하세요")
-    with right:
-        selected_server_name = st.selectbox("서버", list(server_options.keys()))
-    if st.button("캐릭터 검색", type="primary", use_container_width=True):
-        if not character_name.strip():
-            st.warning("캐릭터명을 입력해 주세요.")
-        else:
-            try:
-                with st.spinner("캐릭터 검색 중..."):
-                    result = search_characters(server_options[selected_server_name], character_name.strip())
-                rows = result.get("rows", [])
-                if not rows:
-                    st.info("검색 결과가 없습니다.")
-                else:
-                    st.session_state["character_results"] = rows
-                    st.session_state["search_server_id"] = server_options[selected_server_name]
-            except NeopleAPIError as exc:
-                st.error(str(exc))
-
-    rows = st.session_state.get("character_results", [])
-    if rows:
-        labels = [
-            f'{row.get("characterName", "이름 없음")} | {row.get("level", "?")}레벨 | {row.get("jobGrowName", row.get("jobName", ""))}'
-            for row in rows
-        ]
-        selected_index = st.selectbox("조회할 캐릭터 선택", range(len(rows)), format_func=lambda i: labels[i])
-        if st.button("캐릭터 상세 정보 조회", use_container_width=True):
-            selected = rows[selected_index]
-            with st.spinner("공식 API 03~14번 정보를 조회하고 있습니다..."):
-                details = get_all_character_details(
-                    st.session_state["search_server_id"], selected["characterId"]
-                )
-            st.session_state["character_details"] = details
-            st.session_state["selected_character"] = selected
-
-    details = st.session_state.get("character_details")
-    selected = st.session_state.get("selected_character")
-    if details and selected:
-        st.subheader(selected.get("characterName", "캐릭터 상세"))
-        st.write(
-            f'{selected.get("serverName", "")} · {selected.get("jobGrowName", selected.get("jobName", ""))} · '
-            f'{selected.get("level", "")}레벨'
+    col_type, col_limit = st.columns([2, 1])
+    with col_type:
+        word_type_label = st.selectbox(
+            "검색 방식",
+            ["이름 포함", "완전 일치", "앞부분 일치", "뒷부분 일치"],
+            index=0,
         )
-        for label, payload in details.items():
-            with st.expander(label):
-                if "_error" in payload:
-                    st.warning(payload["_error"])
-                else:
-                    st.json(payload)
+    with col_limit:
+        result_limit = st.selectbox("표시 개수", [10, 20, 50, 100, 200], index=0)
+    submitted = st.form_submit_button("캐릭터 검색", type="primary", use_container_width=True)
 
-with tab_fame:
-    st.write("공식 API 15번: 최근 90일 이내 접속한 110레벨 이상 캐릭터 대상")
-    fame_server_name = st.selectbox("명성 검색 서버", list(server_options.keys()), key="fame_server")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        min_fame = st.number_input("최소 명성", min_value=0, value=50000, step=500)
-    with c2:
-        max_fame = st.number_input("최대 명성", min_value=0, value=52000, step=500)
-    with c3:
-        fame_limit = st.number_input("결과 수", min_value=1, max_value=200, value=20)
-    buff_filter = st.selectbox("직업 구분", ["전체", "버퍼만", "딜러만"])
-    if st.button("명성 검색", type="primary"):
-        if max_fame < min_fame:
-            st.error("최대 명성은 최소 명성보다 커야 합니다.")
-        elif max_fame - min_fame > 2000:
-            st.error("네오플 API 명성 검색은 최대 명성 구간을 2,000 이내로 설정해야 합니다.")
-        else:
-            try:
-                is_buff = True if buff_filter == "버퍼만" else False if buff_filter == "딜러만" else None
-                with st.spinner("명성 검색 중..."):
-                    fame_result = search_characters_by_fame(
-                        server_options[fame_server_name],
-                        min_fame=int(min_fame),
-                        max_fame=int(max_fame),
-                        is_buff=is_buff,
-                        limit=int(fame_limit),
-                    )
-                st.session_state["fame_result"] = fame_result
-            except NeopleAPIError as exc:
-                st.error(str(exc))
-    if "fame_result" in st.session_state:
-        fame_rows = st.session_state["fame_result"].get("rows", [])
-        if fame_rows:
-            st.dataframe(fame_rows, use_container_width=True)
-        else:
-            st.info("검색 결과가 없습니다.")
-        with st.expander("원본 JSON"):
-            st.json(st.session_state["fame_result"])
+word_type_map = {
+    "이름 포함": "match",
+    "완전 일치": "full",
+    "앞부분 일치": "front",
+    "뒷부분 일치": "behind",
+}
+
+if submitted:
+    if not character_name.strip():
+        st.warning("캐릭터명을 입력해 주세요.")
+        st.session_state.pop("character_search_result", None)
+    else:
+        try:
+            with st.spinner("캐릭터를 검색하고 있습니다..."):
+                result = search_characters(
+                    server_names[selected_server_name],
+                    character_name,
+                    word_type=word_type_map[word_type_label],
+                    limit=int(result_limit),
+                )
+            st.session_state["character_search_result"] = result
+            st.session_state["character_search_query"] = {
+                "server": selected_server_name,
+                "name": character_name.strip(),
+            }
+        except NeopleAPIError as exc:
+            st.error(str(exc))
+            st.session_state.pop("character_search_result", None)
+
+result = st.session_state.get("character_search_result")
+if result is not None:
+    rows = result.get("rows", [])
+    query_info = st.session_state.get("character_search_query", {})
+    st.divider()
+    st.subheader("📋 검색 결과")
+    st.caption(f'{query_info.get("server", "")} · "{query_info.get("name", "")}" · {len(rows)}건')
+
+    if not rows:
+        st.info("검색 결과가 없습니다. 캐릭터명이나 검색 방식을 바꿔 다시 검색해 보세요.")
+    else:
+        st.caption("캐릭터를 선택하면 다음 단계에서 상세 정보를 연결할 수 있습니다.")
+        for index, row in enumerate(rows, start=1):
+            name = row.get("characterName", "이름 없음")
+            job = row.get("jobName", "")
+            grow = row.get("jobGrowName", "")
+            level = row.get("level", "-")
+            fame = row.get("fame")
+            guild = row.get("guildName") or "가입 길드 없음"
+            with st.container(border=True):
+                left, middle, right = st.columns([3, 2, 1])
+                with left:
+                    st.markdown(f"**{index}. {name}**")
+                    st.caption(f"{job} · {grow}" if grow else job)
+                with middle:
+                    st.write(f"레벨 **{level}**")
+                    st.caption(f"길드: {guild}")
+                with right:
+                    if fame is not None:
+                        st.metric("명성", f"{int(fame):,}")
+                    else:
+                        st.caption("명성 정보 없음")
 
 st.divider()
-st.caption("DNF Guide v.1 · API 문서 01~15")
+st.caption("DNF Guide v.2 · Neople Open API 01 서버 목록 / 02 캐릭터 검색")
