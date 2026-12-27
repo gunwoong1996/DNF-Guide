@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import streamlit as st
 
 from api import (
@@ -102,6 +100,8 @@ with tab_fame:
     if st.button("명성 검색", type="primary"):
         if max_fame < min_fame:
             st.error("최대 명성은 최소 명성보다 커야 합니다.")
+        elif max_fame - min_fame > 2000:
+            st.error("네오플 API 명성 검색은 최대 명성 구간을 2,000 이내로 설정해야 합니다.")
         else:
             try:
                 is_buff = True if buff_filter == "버퍼만" else False if buff_filter == "딜러만" else None
