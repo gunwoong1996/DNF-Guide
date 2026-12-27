@@ -1,7 +1,10 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
 .env
+.env.*
+!.env.example
+node_modules/
+dist/
+.openai/*
+!.openai/hosting.json
+*.log
+__pycache__/
 .streamlit/secrets.toml
-.DS_Store
